@@ -34,7 +34,15 @@ class InstructionPayload(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
+class DeleteResult(BaseModel):
+    deleted: bool = True
+    task_id: int
+
+
+TranscribeResult = Task | list[Task] | DeleteResult | dict[str, Any]
+
+
 class TranscribeFlowResponse(BaseModel):
     transcription: str = Field(..., min_length=1)
     instruction: InstructionPayload
-    result: Any
+    result: TranscribeResult

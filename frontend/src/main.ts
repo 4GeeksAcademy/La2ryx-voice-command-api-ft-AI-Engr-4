@@ -135,6 +135,7 @@ app.innerHTML = `
             placeholder="Type a command such as: add buy groceries to my list"
           ></textarea>
           <button id="run-manual" class="secondary-button" type="button">Send manual transcription</button>
+          <p class="shortcut-hint">Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to send</p>
         </section>
       </aside>
     </section>
@@ -199,6 +200,16 @@ listenToggleButton.addEventListener('click', async () => {
 
 runManualButton.addEventListener('click', async () => {
   await submitManualTranscription(transcriptionInput.value)
+})
+
+// Ctrl+Enter / Cmd+Enter keyboard shortcut for manual transcription
+transcriptionInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault()
+    if (!runManualButton.disabled) {
+      runManualButton.click()
+    }
+  }
 })
 
 transcriptionInput.addEventListener('input', () => {
@@ -521,7 +532,7 @@ function normalizeBaseUrl(value: string): string {
   const trimmed = value.trim()
 
   if (!trimmed) {
-    throw new Error('Missing VITE_API_BASE_URL. Add it to frontend/.env.')
+    return ''
   }
 
   return trimmed.replace(/\/+$/, '')
@@ -562,7 +573,31 @@ function render(): void {
 
   transcriptionInput.value = state.transcription
   microphoneState.textContent = state.microphoneState
-  chatThread.innerHTML = state.chat.map(renderMessage).join('')
+
+  if (state.isLoading && state.chat.length === 1) {
+    chatThread.innerHTML = `
+      <div class="chat-empty">
+        <div class="chat-empty-icon">🎤</div>
+        <h3>Waiting for your first command</h3>
+        <p>Click the record button or type a command to get started.</p>
+      </div>
+      <div class="spinner-overlay">
+        <div class="spinner"></div>
+        <span>Processing command...</span>
+      </div>
+    `
+  } else if (state.chat.length <= 1) {
+    chatThread.innerHTML = `
+      <div class="chat-empty">
+        <div class="chat-empty-icon">🎤</div>
+        <h3>Waiting for your first command</h3>
+        <p>Click the record button or type a command to get started.</p>
+      </div>
+    ` + state.chat.map(renderMessage).join('')
+  } else {
+    chatThread.innerHTML = state.chat.map(renderMessage).join('')
+  }
+
   chatThread.scrollTop = chatThread.scrollHeight
 }
 
